@@ -322,6 +322,51 @@ local function dump()
     alert(#lines .. " names printed (F9)", BLUE)
 end
 
+local function listCosmetics()
+    local words = { "skin", "cosmetic", "buddy", "buddies", "customiz", "wardrobeitem" }
+    local lines = {}
+
+    local function matches(name)
+        name = string.lower(name)
+        for _, w in ipairs(words) do
+            if string.find(name, w, 1, true) then return true end
+        end
+        return false
+    end
+
+    local function walk(inst, path, inside, depth)
+        for _, child in ipairs(inst:GetChildren()) do
+            local childPath = path .. "/" .. child.Name
+            local hit = inside or matches(child.Name)
+            if hit and #lines < 1500 then
+                table.insert(lines, childPath .. "  [" .. child.ClassName .. "]")
+            end
+            if depth < 6 then walk(child, childPath, hit, depth + 1) end
+        end
+    end
+
+    walk(ReplicatedStorage, "ReplicatedStorage", false, 1)
+    walk(player, "Player", false, 1)
+
+    table.insert(lines, "--- held tools ---")
+    for _, holder in ipairs({ player.Character, player:FindFirstChild("Backpack") }) do
+        for _, tool in ipairs(holder:GetChildren()) do
+            if tool:IsA("Tool") then
+                table.insert(lines, tool.Name)
+                for _, part in ipairs(tool:GetDescendants()) do
+                    table.insert(lines, "  " .. part.Name .. "  [" .. part.ClassName .. "]")
+                end
+            end
+        end
+    end
+
+    local out = table.concat(lines, "\n")
+    if writefile then writefile("doors_cosmetics.txt", out) end
+    if setclipboard then setclipboard(out) end
+    print(out)
+    alert(#lines .. " cosmetic lines listed", BLUE)
+end
+
 local function unload()
     alive = false
     for _, c in ipairs(connections) do c:Disconnect() end
@@ -446,7 +491,8 @@ connect(UserInputService.InputEnded, function(input)
 end)
 
 button(panel, 3, "Print model names (J)", dump)
-button(panel, 4, "Unload (End)", unload)
+button(panel, 4, "List cosmetics", listCosmetics)
+button(panel, 5, "Unload (End)", unload)
 
 -- A visible Modal button frees the mouse while the game keeps it locked.
 local mouseFree = create("TextButton", {
